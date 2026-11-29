@@ -149,14 +149,8 @@ function handleRequest(req, res, mapping) {
     return;
   }
 
-  let pathname;
-
-  try {
-    pathname = new URL(req.url, 'http://localhost').pathname;
-  } catch {
-    sendText(res, 404, 'Not found');
-    return;
-  }
+  const queryIndex = req.url.indexOf('?');
+  const pathname = queryIndex === -1 ? req.url : req.url.slice(0, queryIndex);
 
   if (pathname === '/') {
     sendText(res, 200, 'Hello');
@@ -173,11 +167,18 @@ function handleRequest(req, res, mapping) {
   let key;
 
   try {
-    key = normalizeKey(decodeURIComponent(encodedKey));
+    key = decodeURIComponent(encodedKey);
   } catch {
     sendText(res, 404, 'Not found');
     return;
   }
+
+  if (key.includes('/')) {
+    sendText(res, 404, 'Not found');
+    return;
+  }
+
+  key = normalizeKey(key);
 
   const destination = mapping.get(key);
 

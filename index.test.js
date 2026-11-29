@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
@@ -38,6 +39,28 @@ function request(port, pathname, options = {}) {
   return fetch(`http://127.0.0.1:${port}${pathname}`, {
     redirect: 'manual',
     ...options,
+  });
+}
+
+function rawRequest(port, pathname) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: pathname,
+    }, (res) => {
+      let body = '';
+
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => {
+        body += chunk;
+      });
+      res.on('end', () => resolve({ status: res.statusCode, body }));
+      res.on('error', reject);
+    });
+
+    req.on('error', reject);
+    req.end();
   });
 }
 
@@ -163,4 +186,26 @@ test('preserves redirect behavior and hardens lookups', async (t) => {
   const unsupportedMethod = await request(port, '/docs', { method: 'POST' });
   assert.equal(unsupportedMethod.status, 404);
   assert.equal(await unsupportedMethod.text(), 'Not found');
+});
+
+test('rejects dot segments and encoded slashes without normalizing the request path', async (t) => {
+  const mapping = new Map([
+    ['docs', 'https://example.com/docs'],
+    ['meeting', 'https://example.com/meeting'],
+    ['docs/meeting', 'https://example.com/nested'],
+  ]);
+  const port = await startServer(t, mapping);
+
+  for (const pathname of [
+    '/docs/../meeting',
+    '/%2e%2e/meeting',
+    '/docs/%2e%2e/meeting',
+    '/docs/..',
+    '/%2e%2e',
+    '/docs%2Fmeeting',
+  ]) {
+    const response = await rawRequest(port, pathname);
+    assert.equal(response.status, 404, pathname);
+    assert.equal(response.body, 'Not found', pathname);
+  }
 });
