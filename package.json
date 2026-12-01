@@ -3,8 +3,12 @@
   "version": "1.0.2",
   "description": "URL Shortener backed by a Kubernetes Config Map",
   "main": "index.js",
+  "engines": {
+    "node": ">=26 <27"
+  },
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -15,9 +19,5 @@
   "bugs": {
     "url": "https://github.com/rancher/url-shortener/issues"
   },
-  "homepage": "https://github.com/rancher/url-shortener#readme",
-  "dependencies": {
-    "express": "^4.17.1",
-    "morgan": "^1.9.1"
-  }
+  "homepage": "https://github.com/rancher/url-shortener#readme"
 }

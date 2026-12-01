@@ -1,16 +1,11 @@
-FROM node:10-alpine
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:a84242e747fbb5aaaa0180c273b6f7130ca34b3300082192ef58eea96089eb3c
 
-RUN mkdir /src
 WORKDIR /src
 
-RUN apk update && apk upgrade
-
-COPY package.json /src/
-COPY yarn.lock /src/
-RUN yarn --pure-lockfile install
-
-COPY . /src
+COPY --chown=65532:65532 index.js /src/index.js
 
 EXPOSE 8080
-ENTRYPOINT ["yarn"]
-CMD ["start"]
+
+USER 65532:65532
+
+CMD ["/src/index.js"]
